@@ -1,0 +1,63 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>SUNRAKU AI</title>
+<style>
+*{box-sizing:border-box}
+body{
+margin:0;background:#090817;color:white;
+font-family:Arial,sans-serif;
+min-height:100vh;padding:20px;
+}
+header{text-align:center;padding:35px 0}
+.logo{font-size:48px;color:#a78bfa;font-weight:bold}
+h1{letter-spacing:3px}
+p{color:#aaa}
+main{max-width:600px;margin:auto;text-align:center}
+.card{
+background:#17152c;padding:20px;
+border:1px solid #39305e;border-radius:18px;
+margin:15px 0;
+}
+input{
+width:70%;padding:15px;border-radius:10px;
+border:1px solid #777;background:#17152c;color:white;
+}
+button{
+padding:15px;border:0;border-radius:10px;
+background:#8055ed;color:white;font-weight:bold;
+}
+#answer{margin-top:20px;color:#c4b5fd}
+</style>
+</head>
+<body>
+<header>
+<div class="logo">S</div>
+<h1>SUNRAKU AI</h1>
+<p>YOUR PERSONAL AI ASSISTANT</p>
+</header>
+<main>
+<div class="card">
+<h2>Welcome to SUNRAKU AI</h2>
+<p>Your All-in-One AI Assistant</p>
+<p>Chat • Voice • Memory • Creativity</p>
+</div>
+<div class="card">
+<h3>Talk to SUNRAKU</h3>
+<input id="message" placeholder="Ask me anything...">
+<button onclick="send()">Send</button>
+<div id="answer"></div>
+</div>
+</main>
+<script>
+function send(){
+let msg=document.getElementById("message").value.trim();
+if(!msg)return;
+document.getElementById("answer").innerText=
+"Your message: "+msg+" | AI connection coming soon!";
+}
+</script>
+</body>
+</html>
