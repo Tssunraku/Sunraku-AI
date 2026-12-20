@@ -1,35 +1,21 @@
 <!DOCTYPE html>
-<html lang="en">
+<html lang="hi">
 <head>
 <meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta name="viewport" content="width=device-width, initial-scale=1">
 <title>SUNRAKU AI</title>
 <style>
 *{box-sizing:border-box}
-body{
-margin:0;background:#090817;color:white;
-font-family:Arial,sans-serif;
-min-height:100vh;padding:20px;
-}
+body{margin:0;background:#090817;color:white;font-family:Arial;padding:20px}
 header{text-align:center;padding:35px 0}
 .logo{font-size:48px;color:#a78bfa;font-weight:bold}
 h1{letter-spacing:3px}
 p{color:#aaa}
 main{max-width:600px;margin:auto;text-align:center}
-.card{
-background:#17152c;padding:20px;
-border:1px solid #39305e;border-radius:18px;
-margin:15px 0;
-}
-input{
-width:70%;padding:15px;border-radius:10px;
-border:1px solid #777;background:#17152c;color:white;
-}
-button{
-padding:15px;border:0;border-radius:10px;
-background:#8055ed;color:white;font-weight:bold;
-}
-#answer{margin-top:20px;color:#c4b5fd}
+.card{background:#17152c;padding:20px;border:1px solid #39305e;border-radius:18px;margin:15px 0}
+input{width:70%;padding:15px;border-radius:10px;border:1px solid #777;background:#17152c;color:white}
+button{padding:15px;border:0;border-radius:10px;background:#8055ed;color:white;font-weight:bold}
+#answer{margin-top:20px;color:#c4b5fd;white-space:pre-wrap}
 </style>
 </head>
 <body>
@@ -52,11 +38,28 @@ background:#8055ed;color:white;font-weight:bold;
 </div>
 </main>
 <script>
-function send(){
-let msg=document.getElementById("message").value.trim();
+async function send(){
+const input=document.getElementById("message");
+const answer=document.getElementById("answer");
+const msg=input.value.trim();
 if(!msg)return;
-document.getElementById("answer").innerText=
-"Your message: "+msg+" | AI connection coming soon!";
+answer.innerText="SUNRAKU AI सोच रहा है...";
+input.disabled=true;
+try{
+const response=await fetch("/api/chat",{
+method:"POST",
+headers:{"Content-Type":"application/json"},
+body:JSON.stringify({message:msg})
+});
+const data=await response.json();
+if(!response.ok)throw new Error();
+answer.innerText=data.reply;
+}catch(e){
+answer.innerText="AI server अभी connect नहीं है।";
+}finally{
+input.disabled=false;
+input.focus();
+}
 }
 </script>
 </body>
