@@ -15,9 +15,7 @@ const client = new OpenAI({
   apiKey: process.env.OPENAI_API_KEY
 });
 
-app.get("/", (req, res) => {
-  res.send("SUNRAKU AI Backend is running!");
-});
+app.use(express.static(__dirname));
 
 app.post("/api/chat", async (req, res) => {
   try {
