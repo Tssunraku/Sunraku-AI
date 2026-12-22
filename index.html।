@@ -1,0 +1,119 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>SUNRAKU AI</title>
+<style>
+*{box-sizing:border-box}
+body{
+ margin:0;background:#100b1c;color:white;
+ font-family:Arial,sans-serif;
+ min-height:100vh;display:flex;flex-direction:column;
+}
+header{
+ padding:20px;background:#1b1030;
+ border-bottom:1px solid #49306b;
+ display:flex;align-items:center;gap:12px;
+}
+.logo{
+ width:42px;height:42px;border-radius:13px;
+ background:linear-gradient(135deg,#a855f7,#5421a5);
+ display:grid;place-items:center;font-weight:bold;
+}
+header h2{margin:0;font-size:20px}
+header small{color:#c6a5ed}
+#chat{
+ flex:1;padding:20px;overflow-y:auto;
+ display:flex;flex-direction:column;gap:14px;
+}
+.msg{
+ padding:13px 16px;border-radius:15px;
+ max-width:85%;line-height:1.5;white-space:pre-wrap;
+}
+.user{align-self:flex-end;background:#7135b7}
+.ai{align-self:flex-start;background:#251839}
+footer{
+ padding:15px;background:#1b1030;
+ display:flex;gap:10px;
+}
+input{
+ flex:1;min-width:0;padding:15px;
+ border:1px solid #60417c;border-radius:12px;
+ background:#100b1c;color:white;font-size:16px;
+}
+button{
+ border:0;border-radius:12px;padding:0 20px;
+ background:#9333ea;color:white;font-weight:bold;
+}
+button:disabled{opacity:.5}
+</style>
+</head>
+<body>
+<header>
+ <div class="logo">S</div>
+ <div>
+  <h2>SUNRAKU AI</h2>
+  <small>Your personal AI assistant</small>
+ </div>
+</header>
+
+<main id="chat">
+ <div class="msg ai">Hello! I am SUNRAKU AI. How can I help you?</div>
+</main>
+
+<footer>
+ <input id="message" placeholder="Ask anything..." />
+ <button id="send" onclick="sendMessage()">Send</button>
+</footer>
+
+<script>
+const chat=document.getElementById("chat");
+const input=document.getElementById("message");
+const send=document.getElementById("send");
+
+function addMessage(text,type){
+ const div=document.createElement("div");
+ div.className="msg "+type;
+ div.textContent=text;
+ chat.appendChild(div);
+ chat.scrollTop=chat.scrollHeight;
+}
+
+async function sendMessage(){
+ const message=input.value.trim();
+ if(!message)return;
+
+ addMessage(message,"user");
+ input.value="";
+ send.disabled=true;
+
+ const loading=document.createElement("div");
+ loading.className="msg ai";
+ loading.textContent="SUNRAKU AI is thinking...";
+ chat.appendChild(loading);
+
+ try{
+  const response=await fetch("/api/chat",{
+   method:"POST",
+   headers:{"Content-Type":"application/json"},
+   body:JSON.stringify({message})
+  });
+
+  const data=await response.json();
+  loading.textContent=response.ok
+   ? data.reply
+   : (data.error || "Something went wrong.");
+ }catch(error){
+  loading.textContent="Connection error. Please try again.";
+ }
+ send.disabled=false;
+ chat.scrollTop=chat.scrollHeight;
+}
+
+input.addEventListener("keydown",e=>{
+ if(e.key==="Enter")sendMessage();
+});
+</script>
+</body>
+</html>
