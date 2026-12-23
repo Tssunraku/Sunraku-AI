@@ -166,7 +166,7 @@ button:disabled { opacity: 0.5; }
   text-align: left;
 }
 
-.translator label {
+.translator label, .voice label {
   color: #c4aaff;
   font-size: 13px;
   font-weight: bold;
@@ -193,6 +193,34 @@ button:disabled { opacity: 0.5; }
 .status {
   color: #c4aaff;
   font-size: 13px;
+  margin-top: 8px;
+}
+
+.voice {
+  display: flex;
+  flex-direction: column;
+  gap: 13px;
+  text-align: left;
+}
+
+.voice select {
+  margin-top: 7px;
+}
+
+.mic-button {
+  font-size: 18px;
+  min-width: 55px;
+}
+
+.mic-button.listening {
+  background: #dc2626;
+}
+
+.voice-status {
+  text-align: center;
+  color: #c4aaff;
+  font-size: 13px;
+  min-height: 18px;
 }
 
 @media(max-width:480px) {
@@ -217,9 +245,48 @@ button:disabled { opacity: 0.5; }
 <div class="card">
   <h2>Welcome to SUNRAKU AI</h2>
   <p>Your All-in-One AI Assistant</p>
-  <p>Chat • Memory • Creativity • Translator</p>
+  <p>Chat • Memory • Creativity • Translator • Voice</p>
 </div>
 
+<!-- VOICE ASSISTANT -->
+<div class="card">
+  <h2>🎙️ SUNRAKU Voice Assistant</h2>
+
+  <div class="voice">
+
+    <label>Voice Mode</label>
+    <select id="voiceMode">
+      <option value="on">🔊 Voice ON - बोलकर जवाब दो</option>
+      <option value="off">🔇 Voice OFF - केवल Text</option>
+    </select>
+
+    <label>Choose Your AI Voice</label>
+    <select id="voiceGender">
+      <option value="male">👨 Male Voice</option>
+      <option value="female">👩 Female Voice</option>
+    </select>
+
+    <label>Speaking Language</label>
+    <select id="speechLanguage">
+      <option value="hi-IN">Hindi</option>
+      <option value="en-IN">English (India)</option>
+    </select>
+
+    <div class="actions">
+      <button id="micBtn" class="mic-button"
+        onclick="startListening()">🎙️ Speak</button>
+
+      <button onclick="stopSpeaking()">⏹ Stop Voice</button>
+    </div>
+
+    <div id="voiceStatus" class="voice-status">
+      Voice Assistant Ready
+    </div>
+
+  </div>
+</div>
+
+<!-- CHAT -->
 <div class="card">
   <h2>Talk to SUNRAKU</h2>
 
@@ -234,6 +301,7 @@ button:disabled { opacity: 0.5; }
     <input id="message"
       placeholder="Ask me anything..."
       autocomplete="off">
+
     <button id="sendBtn" onclick="send()">Send</button>
   </div>
 </div>
@@ -311,6 +379,7 @@ const API_URL =
 "https://sunraku-ai.onrender.com/api/chat";
 
 const STORAGE_KEY = "sunraku_ai_history_v2";
+const SETTINGS_KEY = "sunraku_voice_settings_v1";
 
 let messages = [];
 
@@ -318,6 +387,18 @@ const chat = document.getElementById("chat");
 const input = document.getElementById("message");
 const button = document.getElementById("sendBtn");
 
+const voiceMode = document.getElementById("voiceMode");
+const voiceGender = document.getElementById("voiceGender");
+const speechLanguage = document.getElementById("speechLanguage");
+const voiceStatus = document.getElementById("voiceStatus");
+const micBtn = document.getElementById("micBtn");
+
+let recognition = null;
+let listening = false;
+let availableVoices = [];
+
+
+// MEMORY
 function saveMemory() {
   try {
     localStorage.setItem(
@@ -325,24 +406,26 @@ function saveMemory() {
       JSON.stringify(messages.slice(-40))
     );
   } catch (error) {
-    console.error("Memory save failed", error);
+    console.error(error);
   }
 }
 
 function renderMessage(role, content) {
   const bubble = document.createElement("div");
+
   bubble.className = "message " +
     (role === "user" ? "user" : "ai");
 
   const label = document.createElement("div");
   label.className = "sender";
+
   label.textContent =
     role === "user" ? "YOU" : "SUNRAKU AI";
 
   bubble.appendChild(label);
   bubble.appendChild(document.createTextNode(content));
-  chat.appendChild(bubble);
 
+  chat.appendChild(bubble);
   chat.scrollTop = chat.scrollHeight;
 }
 
@@ -378,8 +461,227 @@ function loadMemory() {
   });
 }
 
+
+// VOICE SETTINGS
+function saveVoiceSettings() {
+  try {
+    localStorage.setItem(SETTINGS_KEY, JSON.stringify({
+      mode: voiceMode.value,
+      gender: voiceGender.value,
+      language: speechLanguage.value
+    }));
+  } catch (error) {
+    console.error(error);
+  }
+}
+
+function loadVoiceSettings() {
+  try {
+    const settings = JSON.parse(
+      localStorage.getItem(SETTINGS_KEY) || "{}"
+    );
+
+    if (["on", "off"].includes(settings.mode)) {
+      voiceMode.value = settings.mode;
+    }
+
+    if (["male", "female"].includes(settings.gender)) {
+      voiceGender.value = settings.gender;
+    }
+
+    if (["hi-IN", "en-IN"].includes(settings.language)) {
+      speechLanguage.value = settings.language;
+    }
+  } catch (error) {
+    console.error(error);
+  }
+}
+
+voiceMode.addEventListener("change", () => {
+  saveVoiceSettings();
+
+  if (voiceMode.value === "off") {
+    stopSpeaking();
+    voiceStatus.textContent = "Voice OFF - Text Mode";
+  } else {
+    voiceStatus.textContent = "Voice ON - Ready";
+  }
+});
+
+voiceGender.addEventListener("change", () => {
+  saveVoiceSettings();
+  stopSpeaking();
+  voiceStatus.textContent =
+    voiceGender.value === "male"
+      ? "Male voice selected"
+      : "Female voice selected";
+});
+
+speechLanguage.addEventListener("change", saveVoiceSettings);
+
+
+// SPEECH OUTPUT
+function loadAvailableVoices() {
+  if (!("speechSynthesis" in window)) return;
+
+  availableVoices = speechSynthesis.getVoices();
+}
+
+if ("speechSynthesis" in window) {
+  loadAvailableVoices();
+  speechSynthesis.onvoiceschanged = loadAvailableVoices;
+}
+
+function chooseVoice(lang) {
+  const voices = availableVoices.filter(v =>
+    v.lang.toLowerCase().startsWith(
+      lang.split("-")[0].toLowerCase()
+    )
+  );
+
+  if (!voices.length) return null;
+
+  const gender = voiceGender.value;
+
+  const maleNames =
+    /male|man|hemant|ravi|amit|david|daniel|alex|james/i;
+
+  const femaleNames =
+    /female|woman|woman|kalpana|heera|samantha|zira|susan/i;
+
+  const preferred = voices.find(v =>
+    gender === "male"
+      ? maleNames.test(v.name)
+      : femaleNames.test(v.name)
+  );
+
+  return preferred || voices[0];
+}
+
+function speakText(text, lang) {
+  if (voiceMode.value !== "on") return;
+
+  if (!("speechSynthesis" in window)) {
+    voiceStatus.textContent =
+      "इस Browser में Voice उपलब्ध नहीं है।";
+    return;
+  }
+
+  const cleanText = String(text)
+    .replace(/\*{2,}/g, "")
+    .trim();
+
+  if (!cleanText) return;
+
+  speechSynthesis.cancel();
+
+  const utterance = new SpeechSynthesisUtterance(cleanText);
+
+  utterance.lang = lang || "hi-IN";
+  utterance.rate = 0.92;
+  utterance.pitch = 1;
+
+  const selectedVoice = chooseVoice(utterance.lang);
+
+  if (selectedVoice) {
+    utterance.voice = selectedVoice;
+  }
+
+  utterance.onstart = () => {
+    voiceStatus.textContent = "🔊 SUNRAKU AI बोल रहा है...";
+  };
+
+  utterance.onend = () => {
+    voiceStatus.textContent = "Voice Ready";
+  };
+
+  utterance.onerror = () => {
+    voiceStatus.textContent = "Voice playback error";
+  };
+
+  speechSynthesis.speak(utterance);
+}
+
+function stopSpeaking() {
+  if ("speechSynthesis" in window) {
+    speechSynthesis.cancel();
+  }
+
+  voiceStatus.textContent = "Voice stopped";
+}
+
+
+// SPEECH RECOGNITION
+const SpeechRecognition =
+  window.SpeechRecognition ||
+  window.webkitSpeechRecognition;
+
+if (SpeechRecognition) {
+  recognition = new SpeechRecognition();
+
+  recognition.continuous = false;
+  recognition.interimResults = false;
+  recognition.maxAlternatives = 1;
+
+  recognition.onstart = () => {
+    listening = true;
+    micBtn.classList.add("listening");
+    micBtn.textContent = "⏹ Listening...";
+    voiceStatus.textContent = "🎙️ सुन रहा हूँ...";
+  };
+
+  recognition.onresult = (event) => {
+    const spokenText =
+      event.results[0][0].transcript;
+
+    input.value = spokenText;
+    voiceStatus.textContent =
+      "आपने कहा: " + spokenText;
+
+    send();
+  };
+
+  recognition.onerror = (event) => {
+    voiceStatus.textContent =
+      "Mic Error: " + event.error;
+  };
+
+  recognition.onend = () => {
+    listening = false;
+    micBtn.classList.remove("listening");
+    micBtn.textContent = "🎙️ Speak";
+  };
+}
+
+function startListening() {
+  if (!recognition) {
+    voiceStatus.textContent =
+      "Speech Recognition इस Browser में उपलब्ध नहीं है। Chrome में कोशिश करें।";
+    return;
+  }
+
+  if (listening) {
+    recognition.stop();
+    return;
+  }
+
+  stopSpeaking();
+
+  recognition.lang = speechLanguage.value;
+
+  try {
+    recognition.start();
+  } catch (error) {
+    voiceStatus.textContent =
+      "Mic शुरू नहीं हो पाया। दोबारा कोशिश करें।";
+  }
+}
+
+
+// CHAT
 async function send() {
   const msg = input.value.trim();
+
   if (!msg || button.disabled) return;
 
   messages.push({
@@ -428,6 +730,9 @@ async function send() {
     renderMessage("assistant", reply);
     saveMemory();
 
+    // Automatically speak every AI reply
+    speakText(reply, speechLanguage.value);
+
   } catch (error) {
     loading.textContent =
       "SUNRAKU AI कनेक्ट नहीं हो पाया। दोबारा कोशिश करें।";
@@ -445,15 +750,46 @@ async function send() {
   }
 }
 
+function newChat() {
+  messages = [];
+  saveMemory();
+  loadMemory();
+}
+
+function clearMemory() {
+  if (!confirm("क्या आप सेव की गई पूरी बातचीत मिटाना चाहते हैं?")) {
+    return;
+  }
+
+  messages = [];
+  localStorage.removeItem(STORAGE_KEY);
+  loadMemory();
+}
+
+input.addEventListener("keydown", function(e) {
+  if (e.key === "Enter") send();
+});
+
+
 // TRANSLATOR
 async function translateText() {
-  const text = document.getElementById("translateInput").value.trim();
-  const source = document.getElementById("sourceLang").value;
-  const target = document.getElementById("targetLang").value;
+  const text =
+    document.getElementById("translateInput").value.trim();
 
-  const resultBox = document.getElementById("translationResult");
-  const status = document.getElementById("translateStatus");
-  const translateBtn = document.getElementById("translateBtn");
+  const source =
+    document.getElementById("sourceLang").value;
+
+  const target =
+    document.getElementById("targetLang").value;
+
+  const resultBox =
+    document.getElementById("translationResult");
+
+  const status =
+    document.getElementById("translateStatus");
+
+  const translateBtn =
+    document.getElementById("translateBtn");
 
   if (!text) {
     status.textContent = "कृपया पहले टेक्स्ट लिखें।";
@@ -467,12 +803,12 @@ async function translateText() {
 
   translateBtn.disabled = true;
   resultBox.textContent = "Translating...";
-  status.textContent = "SUNRAKU AI अनुवाद कर रहा है...";
+  status.textContent = "अनुवाद हो रहा है...";
 
   const prompt = `Translate the following text into ${target}.
 Source language: ${source}.
-Preserve the original meaning, names, numbers and tone.
-Return only the translated text, without explanations.
+Preserve original meaning, names, numbers and tone.
+Return only translated text without explanations.
 
 Text:
 ${text}`;
@@ -504,9 +840,10 @@ ${text}`;
     status.textContent = "Translation Complete ✓";
 
   } catch (error) {
-    resultBox.textContent = "अनुवाद नहीं हो पाया। दोबारा कोशिश करें।";
+    resultBox.textContent =
+      "अनुवाद नहीं हो पाया। दोबारा कोशिश करें।";
+
     status.textContent = "Connection error";
-    console.error(error);
 
   } finally {
     translateBtn.disabled = false;
@@ -546,8 +883,10 @@ function copyTranslation() {
 
 function clearTranslation() {
   document.getElementById("translateInput").value = "";
+
   document.getElementById("translationResult").textContent =
     "Translation यहाँ दिखाई देगा।";
+
   document.getElementById("translateStatus").textContent = "";
 }
 
@@ -556,16 +895,6 @@ function speakTranslation() {
     document.getElementById("translationResult").textContent;
 
   if (!text || text === "Translation यहाँ दिखाई देगा।") return;
-
-  if (!("speechSynthesis" in window)) {
-    document.getElementById("translateStatus").textContent =
-      "आपका Browser Voice Support नहीं करता।";
-    return;
-  }
-
-  speechSynthesis.cancel();
-
-  const utterance = new SpeechSynthesisUtterance(text);
 
   const lang = document.getElementById("targetLang").value;
 
@@ -582,33 +911,14 @@ function speakTranslation() {
     Russian: "ru-RU"
   };
 
-  utterance.lang = languageCodes[lang] || "en-US";
-  utterance.rate = 0.9;
-
-  speechSynthesis.speak(utterance);
+  speakText(text, languageCodes[lang] || "en-US");
 }
 
-function newChat() {
-  messages = [];
-  saveMemory();
-  loadMemory();
-}
 
-function clearMemory() {
-  if (!confirm("क्या आप सेव की गई पूरी बातचीत मिटाना चाहते हैं?")) {
-    return;
-  }
-
-  messages = [];
-  localStorage.removeItem(STORAGE_KEY);
-  loadMemory();
-}
-
-input.addEventListener("keydown", function(e) {
-  if (e.key === "Enter") send();
-});
-
+// START
+loadVoiceSettings();
 loadMemory();
+
 </script>
 
 </body>
