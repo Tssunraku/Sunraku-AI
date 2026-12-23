@@ -1,4 +1,3 @@
-
 <!DOCTYPE html>
 <html lang="hi">
 <head>
@@ -13,57 +12,132 @@
 
 body {
   margin: 0;
-  padding: 20px;
+  min-height: 100vh;
+  padding: 15px;
   background: #090817;
-  color: #ffffff;
-  font-family: Arial, Helvetica, sans-serif;
-  line-height: 1.6;
+  color: white;
+  font-family: Arial, sans-serif;
+  position: relative;
+  overflow-x: hidden;
+}
+
+/* FULL SCREEN BIG S */
+body::before {
+  content: "S";
+  position: fixed;
+  top: 50%;
+  left: 50%;
+  transform: translate(-50%, -50%);
+  font-size: min(110vw, 900px);
+  font-weight: 900;
+  color: rgba(167, 139, 250, 0.09);
+  text-shadow: 0 0 80px rgba(139, 92, 246, 0.15);
+  z-index: 0;
+  pointer-events: none;
+}
+
+header, main {
+  position: relative;
+  z-index: 1;
 }
 
 header {
   text-align: center;
-  padding: 35px 0;
+  padding: 25px 0;
 }
 
 .logo {
-  font-size: 55px;
-  font-weight: bold;
-  color: #a78bfa;
+  width: 85px;
+  height: 85px;
+  margin: auto;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  border-radius: 25px;
+  font-size: 65px;
+  font-weight: 900;
+  color: white;
+  background: linear-gradient(135deg,#a855f7,#4f46e5);
+  box-shadow: 0 0 35px #7138d8;
 }
 
 h1 {
   letter-spacing: 3px;
-  margin: 5px 0;
+  margin: 15px 0 5px;
 }
 
-p {
+header p {
   color: #aaa;
+  letter-spacing: 2px;
+  font-size: 12px;
 }
 
 main {
-  max-width: 650px;
+  max-width: 700px;
   margin: auto;
 }
 
 .card {
-  background: #17152c;
-  padding: 24px;
-  border: 1px solid #39305e;
+  background: rgba(23, 21, 44, 0.88);
+  backdrop-filter: blur(12px);
+  border: 1px solid #49366f;
   border-radius: 20px;
+  padding: 20px;
   margin: 18px 0;
   text-align: center;
 }
 
+.card p {
+  color: #aaa;
+}
+
+#chat {
+  display: flex;
+  flex-direction: column;
+  gap: 15px;
+  text-align: left;
+  margin: 20px 0;
+}
+
+.message {
+  max-width: 85%;
+  padding: 14px;
+  border-radius: 17px;
+  line-height: 1.6;
+  overflow-wrap: anywhere;
+  white-space: pre-wrap;
+}
+
+.user {
+  align-self: flex-end;
+  background: linear-gradient(135deg,#6540c9,#4930a0);
+  border-bottom-right-radius: 4px;
+}
+
+.ai {
+  align-self: flex-start;
+  background: #211c3d;
+  border: 1px solid #514078;
+  border-bottom-left-radius: 4px;
+}
+
+.sender {
+  color: #c4aaff;
+  font-size: 11px;
+  font-weight: bold;
+  margin-bottom: 6px;
+  letter-spacing: 1px;
+}
+
 .chat-box {
   display: flex;
-  gap: 10px;
-  align-items: center;
+  gap: 8px;
 }
 
 input {
   flex: 1;
   min-width: 0;
-  padding: 16px;
+  padding: 15px;
   border-radius: 12px;
   border: 1px solid #62518f;
   background: #0e0c20;
@@ -72,68 +146,35 @@ input {
   outline: none;
 }
 
-input:focus {
-  border-color: #a78bfa;
-}
-
 button {
-  padding: 16px 20px;
+  padding: 14px 18px;
   border: none;
   border-radius: 12px;
-  background: #8055ed;
+  background: linear-gradient(135deg,#a855f7,#6241d8);
   color: white;
-  font-size: 15px;
   font-weight: bold;
   cursor: pointer;
 }
 
 button:disabled {
-  opacity: 0.6;
-}
-
-#answer {
-  margin-top: 22px;
-  text-align: left;
-}
-
-.reply {
-  background: #211c3d;
-  border: 1px solid #514078;
-  border-radius: 14px;
-  padding: 18px;
-  color: #f3f0ff;
-  font-size: 16px;
-  line-height: 1.8;
-  white-space: pre-wrap;
-  overflow-wrap: anywhere;
-}
-
-.reply-label {
-  color: #b99aff;
-  font-size: 13px;
-  font-weight: bold;
-  margin-bottom: 8px;
+  opacity: 0.5;
 }
 
 @media(max-width:480px) {
   body {
-    padding: 12px;
+    padding: 10px;
   }
 
   .card {
-    padding: 18px;
+    padding: 15px;
   }
 
-  .chat-box {
-    gap: 7px;
-  }
-
-  input {
-    padding: 13px;
+  .message {
+    max-width: 92%;
   }
 
   button {
-    padding: 13px;
+    padding: 12px;
   }
 }
 </style>
@@ -158,16 +199,19 @@ button:disabled {
 <div class="card">
   <h2>Talk to SUNRAKU</h2>
 
-  <div class="chat-box">
-    <input
-      id="message"
-      placeholder="Ask me anything..."
-      autocomplete="off"
-    >
-    <button id="sendBtn" onclick="send()">Send</button>
+  <div id="chat">
+    <div class="message ai">
+      <div class="sender">SUNRAKU AI</div>
+      नमस्ते! मैं SUNRAKU AI हूँ। बताइए, मैं आपकी क्या मदद करूँ?
+    </div>
   </div>
 
-  <div id="answer"></div>
+  <div class="chat-box">
+    <input id="message"
+      placeholder="Ask me anything..."
+      autocomplete="off">
+    <button id="sendBtn" onclick="send()">Send</button>
+  </div>
 </div>
 
 </main>
@@ -175,22 +219,31 @@ button:disabled {
 <script>
 async function send() {
   const input = document.getElementById("message");
-  const answer = document.getElementById("answer");
+  const chat = document.getElementById("chat");
   const button = document.getElementById("sendBtn");
 
   const msg = input.value.trim();
-
   if (!msg) return;
 
-  answer.innerHTML = `
-    <div class="reply">
-      <div class="reply-label">SUNRAKU AI</div>
-      सोच रहा हूँ...
-    </div>
-  `;
+  const userBubble = document.createElement("div");
+  userBubble.className = "message user";
 
+  const userLabel = document.createElement("div");
+  userLabel.className = "sender";
+  userLabel.textContent = "YOU";
+
+  userBubble.appendChild(userLabel);
+  userBubble.appendChild(document.createTextNode(msg));
+  chat.appendChild(userBubble);
+
+  input.value = "";
   input.disabled = true;
   button.disabled = true;
+
+  const loading = document.createElement("div");
+  loading.className = "message ai";
+  loading.textContent = "SUNRAKU AI सोच रहा है...";
+  chat.appendChild(loading);
 
   try {
     const response = await fetch("/api/chat", {
@@ -205,31 +258,33 @@ async function send() {
 
     if (!response.ok) throw new Error();
 
-    const reply = document.createElement("div");
-    reply.className = "reply";
+    loading.replaceChildren();
 
     const label = document.createElement("div");
-    label.className = "reply-label";
-    label.innerText = "SUNRAKU AI";
+    label.className = "sender";
+    label.textContent = "SUNRAKU AI";
 
-    reply.appendChild(label);
-    reply.appendChild(document.createTextNode(data.reply));
+    loading.appendChild(label);
+    loading.appendChild(
+      document.createTextNode(data.reply || "कोई जवाब नहीं मिला।")
+    );
 
-    answer.replaceChildren(reply);
-
-  } catch (e) {
-    answer.innerText = "AI server अभी connect नहीं है।";
+  } catch (error) {
+    loading.textContent = "AI server अभी connect नहीं है।";
   } finally {
     input.disabled = false;
     button.disabled = false;
     input.focus();
+    chat.scrollTop = chat.scrollHeight;
   }
 }
 
-document.getElementById("message").addEventListener("keydown", function(e) {
+document.getElementById("message")
+.addEventListener("keydown", function(e) {
   if (e.key === "Enter") send();
 });
 </script>
 
 </body>
 </html>
+
