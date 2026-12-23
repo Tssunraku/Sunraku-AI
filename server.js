@@ -1,4 +1,3 @@
-
 const express = require("express");
 const cors = require("cors");
 const OpenAI = require("openai");
@@ -12,7 +11,8 @@ app.use(cors({
 app.use(express.json({ limit: "10kb" }));
 
 const client = new OpenAI({
-  apiKey: process.env.OPENAI_API_KEY
+  apiKey: process.env.GROQ_API_KEY,
+  baseURL: "https://api.groq.com/openai/v1"
 });
 
 app.use(express.static(__dirname));
@@ -28,7 +28,7 @@ app.post("/api/chat", async (req, res) => {
     }
 
     const result = await client.responses.create({
-      model: "gpt-4.1-mini",
+      model: "openai/gpt-oss-20b",
       instructions: "You are SUNRAKU AI, a helpful assistant. Reply clearly in the user's language.",
       input: message.slice(0, 4000)
     });
