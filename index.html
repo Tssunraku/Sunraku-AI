@@ -6,9 +6,7 @@
 <title>SUNRAKU AI</title>
 
 <style>
-* {
-  box-sizing: border-box;
-}
+* { box-sizing: border-box; }
 
 body {
   margin: 0;
@@ -21,7 +19,6 @@ body {
   overflow-x: hidden;
 }
 
-/* FULL SCREEN BIG S */
 body::before {
   content: "S";
   position: fixed;
@@ -30,8 +27,7 @@ body::before {
   transform: translate(-50%, -50%);
   font-size: min(110vw, 900px);
   font-weight: 900;
-  color: rgba(167, 139, 250, 0.09);
-  text-shadow: 0 0 80px rgba(139, 92, 246, 0.15);
+  color: rgba(167,139,250,0.09);
   z-index: 0;
   pointer-events: none;
 }
@@ -56,15 +52,11 @@ header {
   border-radius: 25px;
   font-size: 65px;
   font-weight: 900;
-  color: white;
   background: linear-gradient(135deg,#a855f7,#4f46e5);
   box-shadow: 0 0 35px #7138d8;
 }
 
-h1 {
-  letter-spacing: 3px;
-  margin: 15px 0 5px;
-}
+h1 { letter-spacing: 3px; }
 
 header p {
   color: #aaa;
@@ -78,7 +70,7 @@ main {
 }
 
 .card {
-  background: rgba(23, 21, 44, 0.88);
+  background: rgba(23,21,44,0.88);
   backdrop-filter: blur(12px);
   border: 1px solid #49366f;
   border-radius: 20px;
@@ -87,9 +79,7 @@ main {
   text-align: center;
 }
 
-.card p {
-  color: #aaa;
-}
+.card p { color: #aaa; }
 
 #chat {
   display: flex;
@@ -111,14 +101,12 @@ main {
 .user {
   align-self: flex-end;
   background: linear-gradient(135deg,#6540c9,#4930a0);
-  border-bottom-right-radius: 4px;
 }
 
 .ai {
   align-self: flex-start;
   background: #211c3d;
   border: 1px solid #514078;
-  border-bottom-left-radius: 4px;
 }
 
 .sender {
@@ -156,26 +144,20 @@ button {
   cursor: pointer;
 }
 
-button:disabled {
-  opacity: 0.5;
+button:disabled { opacity: 0.5; }
+
+.actions {
+  display: flex;
+  justify-content: center;
+  gap: 10px;
+  flex-wrap: wrap;
 }
 
 @media(max-width:480px) {
-  body {
-    padding: 10px;
-  }
-
-  .card {
-    padding: 15px;
-  }
-
-  .message {
-    max-width: 92%;
-  }
-
-  button {
-    padding: 12px;
-  }
+  body { padding: 10px; }
+  .card { padding: 15px; }
+  .message { max-width: 92%; }
+  button { padding: 12px; }
 }
 </style>
 </head>
@@ -193,18 +175,18 @@ button:disabled {
 <div class="card">
   <h2>Welcome to SUNRAKU AI</h2>
   <p>Your All-in-One AI Assistant</p>
-  <p>Chat • Voice • Memory • Creativity</p>
+  <p>Chat • Memory • Creativity</p>
 </div>
 
 <div class="card">
   <h2>Talk to SUNRAKU</h2>
 
-  <div id="chat">
-    <div class="message ai">
-      <div class="sender">SUNRAKU AI</div>
-      नमस्ते! मैं SUNRAKU AI हूँ। बताइए, मैं आपकी क्या मदद करूँ?
-    </div>
+  <div class="actions">
+    <button onclick="newChat()">New Chat</button>
+    <button onclick="clearMemory()">Clear Memory</button>
   </div>
+
+  <div id="chat"></div>
 
   <div class="chat-box">
     <input id="message"
@@ -217,24 +199,85 @@ button:disabled {
 </main>
 
 <script>
+const STORAGE_KEY = "sunraku_ai_history_v2";
+
+let messages = [];
+
+const chat = document.getElementById("chat");
+const input = document.getElementById("message");
+const button = document.getElementById("sendBtn");
+
+function saveMemory() {
+  try {
+    localStorage.setItem(
+      STORAGE_KEY,
+      JSON.stringify(messages.slice(-40))
+    );
+  } catch (error) {
+    console.error("Memory save failed", error);
+  }
+}
+
+function renderMessage(role, content) {
+  const bubble = document.createElement("div");
+  bubble.className = "message " +
+    (role === "user" ? "user" : "ai");
+
+  const label = document.createElement("div");
+  label.className = "sender";
+  label.textContent =
+    role === "user" ? "YOU" : "SUNRAKU AI";
+
+  bubble.appendChild(label);
+  bubble.appendChild(document.createTextNode(content));
+  chat.appendChild(bubble);
+
+  chat.scrollTop = chat.scrollHeight;
+}
+
+function loadMemory() {
+  try {
+    const saved = JSON.parse(
+      localStorage.getItem(STORAGE_KEY) || "[]"
+    );
+
+    if (Array.isArray(saved)) {
+      messages = saved.filter(m =>
+        m &&
+        ["user", "assistant"].includes(m.role) &&
+        typeof m.content === "string"
+      ).slice(-40);
+    }
+  } catch (error) {
+    messages = [];
+  }
+
+  chat.replaceChildren();
+
+  if (!messages.length) {
+    renderMessage(
+      "assistant",
+      "नमस्ते! मैं SUNRAKU AI हूँ। बताइए, मैं आपकी क्या मदद करूँ?"
+    );
+    return;
+  }
+
+  messages.forEach(m => {
+    renderMessage(m.role, m.content);
+  });
+}
+
 async function send() {
-  const input = document.getElementById("message");
-  const chat = document.getElementById("chat");
-  const button = document.getElementById("sendBtn");
-
   const msg = input.value.trim();
-  if (!msg) return;
+  if (!msg || button.disabled) return;
 
-  const userBubble = document.createElement("div");
-  userBubble.className = "message user";
+  messages.push({
+    role: "user",
+    content: msg
+  });
 
-  const userLabel = document.createElement("div");
-  userLabel.className = "sender";
-  userLabel.textContent = "YOU";
-
-  userBubble.appendChild(userLabel);
-  userBubble.appendChild(document.createTextNode(msg));
-  chat.appendChild(userBubble);
+  renderMessage("user", msg);
+  saveMemory();
 
   input.value = "";
   input.disabled = true;
@@ -251,26 +294,36 @@ async function send() {
       headers: {
         "Content-Type": "application/json"
       },
-      body: JSON.stringify({ message: msg })
+      body: JSON.stringify({
+        message: msg,
+        messages: messages.slice(-20)
+      })
     });
 
     const data = await response.json();
 
-    if (!response.ok) throw new Error();
+    if (!response.ok) {
+      throw new Error(data.error || "Server error");
+    }
 
-    loading.replaceChildren();
+    const reply = data.reply || "कोई जवाब नहीं मिला।";
 
-    const label = document.createElement("div");
-    label.className = "sender";
-    label.textContent = "SUNRAKU AI";
+    messages.push({
+      role: "assistant",
+      content: reply
+    });
 
-    loading.appendChild(label);
-    loading.appendChild(
-      document.createTextNode(data.reply || "कोई जवाब नहीं मिला।")
-    );
+    loading.remove();
+    renderMessage("assistant", reply);
+    saveMemory();
 
   } catch (error) {
-    loading.textContent = "AI server अभी connect नहीं है।";
+    loading.textContent =
+      "AI server से कनेक्शन में समस्या है। दोबारा कोशिश करें।";
+
+    messages.pop();
+    saveMemory();
+
   } finally {
     input.disabled = false;
     button.disabled = false;
@@ -279,12 +332,28 @@ async function send() {
   }
 }
 
-document.getElementById("message")
-.addEventListener("keydown", function(e) {
+function newChat() {
+  messages = [];
+  saveMemory();
+  loadMemory();
+}
+
+function clearMemory() {
+  if (!confirm("क्या आप पूरी सेव की गई बातचीत मिटाना चाहते हैं?")) {
+    return;
+  }
+
+  messages = [];
+  localStorage.removeItem(STORAGE_KEY);
+  loadMemory();
+}
+
+input.addEventListener("keydown", function(e) {
   if (e.key === "Enter") send();
 });
+
+loadMemory();
 </script>
 
 </body>
 </html>
-
