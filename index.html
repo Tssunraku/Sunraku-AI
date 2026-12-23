@@ -1,66 +1,235 @@
+
 <!DOCTYPE html>
 <html lang="hi">
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>SUNRAKU AI</title>
+
 <style>
-*{box-sizing:border-box}
-body{margin:0;background:#090817;color:white;font-family:Arial;padding:20px}
-header{text-align:center;padding:35px 0}
-.logo{font-size:48px;color:#a78bfa;font-weight:bold}
-h1{letter-spacing:3px}
-p{color:#aaa}
-main{max-width:600px;margin:auto;text-align:center}
-.card{background:#17152c;padding:20px;border:1px solid #39305e;border-radius:18px;margin:15px 0}
-input{width:70%;padding:15px;border-radius:10px;border:1px solid #777;background:#17152c;color:white}
-button{padding:15px;border:0;border-radius:10px;background:#8055ed;color:white;font-weight:bold}
-#answer{margin-top:20px;color:#c4b5fd;white-space:pre-wrap}
+* {
+  box-sizing: border-box;
+}
+
+body {
+  margin: 0;
+  padding: 20px;
+  background: #090817;
+  color: #ffffff;
+  font-family: Arial, Helvetica, sans-serif;
+  line-height: 1.6;
+}
+
+header {
+  text-align: center;
+  padding: 35px 0;
+}
+
+.logo {
+  font-size: 55px;
+  font-weight: bold;
+  color: #a78bfa;
+}
+
+h1 {
+  letter-spacing: 3px;
+  margin: 5px 0;
+}
+
+p {
+  color: #aaa;
+}
+
+main {
+  max-width: 650px;
+  margin: auto;
+}
+
+.card {
+  background: #17152c;
+  padding: 24px;
+  border: 1px solid #39305e;
+  border-radius: 20px;
+  margin: 18px 0;
+  text-align: center;
+}
+
+.chat-box {
+  display: flex;
+  gap: 10px;
+  align-items: center;
+}
+
+input {
+  flex: 1;
+  min-width: 0;
+  padding: 16px;
+  border-radius: 12px;
+  border: 1px solid #62518f;
+  background: #0e0c20;
+  color: white;
+  font-size: 16px;
+  outline: none;
+}
+
+input:focus {
+  border-color: #a78bfa;
+}
+
+button {
+  padding: 16px 20px;
+  border: none;
+  border-radius: 12px;
+  background: #8055ed;
+  color: white;
+  font-size: 15px;
+  font-weight: bold;
+  cursor: pointer;
+}
+
+button:disabled {
+  opacity: 0.6;
+}
+
+#answer {
+  margin-top: 22px;
+  text-align: left;
+}
+
+.reply {
+  background: #211c3d;
+  border: 1px solid #514078;
+  border-radius: 14px;
+  padding: 18px;
+  color: #f3f0ff;
+  font-size: 16px;
+  line-height: 1.8;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+
+.reply-label {
+  color: #b99aff;
+  font-size: 13px;
+  font-weight: bold;
+  margin-bottom: 8px;
+}
+
+@media(max-width:480px) {
+  body {
+    padding: 12px;
+  }
+
+  .card {
+    padding: 18px;
+  }
+
+  .chat-box {
+    gap: 7px;
+  }
+
+  input {
+    padding: 13px;
+  }
+
+  button {
+    padding: 13px;
+  }
+}
 </style>
 </head>
+
 <body>
+
 <header>
-<div class="logo">S</div>
-<h1>SUNRAKU AI</h1>
-<p>YOUR PERSONAL AI ASSISTANT</p>
+  <div class="logo">S</div>
+  <h1>SUNRAKU AI</h1>
+  <p>YOUR PERSONAL AI ASSISTANT</p>
 </header>
+
 <main>
+
 <div class="card">
-<h2>Welcome to SUNRAKU AI</h2>
-<p>Your All-in-One AI Assistant</p>
-<p>Chat • Voice • Memory • Creativity</p>
+  <h2>Welcome to SUNRAKU AI</h2>
+  <p>Your All-in-One AI Assistant</p>
+  <p>Chat • Voice • Memory • Creativity</p>
 </div>
+
 <div class="card">
-<h3>Talk to SUNRAKU</h3>
-<input id="message" placeholder="Ask me anything...">
-<button onclick="send()">Send</button>
-<div id="answer"></div>
+  <h2>Talk to SUNRAKU</h2>
+
+  <div class="chat-box">
+    <input
+      id="message"
+      placeholder="Ask me anything..."
+      autocomplete="off"
+    >
+    <button id="sendBtn" onclick="send()">Send</button>
+  </div>
+
+  <div id="answer"></div>
 </div>
+
 </main>
+
 <script>
-async function send(){
-const input=document.getElementById("message");
-const answer=document.getElementById("answer");
-const msg=input.value.trim();
-if(!msg)return;
-answer.innerText="SUNRAKU AI सोच रहा है...";
-input.disabled=true;
-try{
-const response=await fetch("/api/chat",{
-method:"POST",
-headers:{"Content-Type":"application/json"},
-body:JSON.stringify({message:msg})
+async function send() {
+  const input = document.getElementById("message");
+  const answer = document.getElementById("answer");
+  const button = document.getElementById("sendBtn");
+
+  const msg = input.value.trim();
+
+  if (!msg) return;
+
+  answer.innerHTML = `
+    <div class="reply">
+      <div class="reply-label">SUNRAKU AI</div>
+      सोच रहा हूँ...
+    </div>
+  `;
+
+  input.disabled = true;
+  button.disabled = true;
+
+  try {
+    const response = await fetch("/api/chat", {
+      method: "POST",
+      headers: {
+        "Content-Type": "application/json"
+      },
+      body: JSON.stringify({ message: msg })
+    });
+
+    const data = await response.json();
+
+    if (!response.ok) throw new Error();
+
+    const reply = document.createElement("div");
+    reply.className = "reply";
+
+    const label = document.createElement("div");
+    label.className = "reply-label";
+    label.innerText = "SUNRAKU AI";
+
+    reply.appendChild(label);
+    reply.appendChild(document.createTextNode(data.reply));
+
+    answer.replaceChildren(reply);
+
+  } catch (e) {
+    answer.innerText = "AI server अभी connect नहीं है।";
+  } finally {
+    input.disabled = false;
+    button.disabled = false;
+    input.focus();
+  }
+}
+
+document.getElementById("message").addEventListener("keydown", function(e) {
+  if (e.key === "Enter") send();
 });
-const data=await response.json();
-if(!response.ok)throw new Error();
-answer.innerText=data.reply;
-}catch(e){
-answer.innerText="AI server अभी connect नहीं है।";
-}finally{
-input.disabled=false;
-input.focus();
-}
-}
 </script>
+
 </body>
 </html>
