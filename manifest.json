@@ -1,0 +1,10 @@
+{
+  "name": "SUNRAKU AI",
+  "short_name": "SUNRAKU AI",
+  "description": "Your personal AI assistant by SUNRAKU.",
+  "start_url": "/",
+  "scope": "/",
+  "display": "standalone",
+  "background_color": "#090817",
+  "theme_color": "#090817"
+}
