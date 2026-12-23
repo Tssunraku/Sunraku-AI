@@ -1,3 +1,4 @@
+
 <!DOCTYPE html>
 <html lang="hi">
 <head>
@@ -199,6 +200,9 @@ button:disabled { opacity: 0.5; }
 </main>
 
 <script>
+const API_URL =
+"https://sunraku-ai.onrender.com/api/chat";
+
 const STORAGE_KEY = "sunraku_ai_history_v2";
 
 let messages = [];
@@ -289,7 +293,7 @@ async function send() {
   chat.appendChild(loading);
 
   try {
-    const response = await fetch("/api/chat", {
+    const response = await fetch(API_URL, {
       method: "POST",
       headers: {
         "Content-Type": "application/json"
@@ -319,10 +323,12 @@ async function send() {
 
   } catch (error) {
     loading.textContent =
-      "AI server से कनेक्शन में समस्या है। दोबारा कोशिश करें।";
+      "SUNRAKU AI कनेक्ट नहीं हो पाया। दोबारा कोशिश करें।";
 
     messages.pop();
     saveMemory();
+
+    console.error(error);
 
   } finally {
     input.disabled = false;
@@ -339,7 +345,7 @@ function newChat() {
 }
 
 function clearMemory() {
-  if (!confirm("क्या आप पूरी सेव की गई बातचीत मिटाना चाहते हैं?")) {
+  if (!confirm("क्या आप सेव की गई पूरी बातचीत मिटाना चाहते हैं?")) {
     return;
   }
 
