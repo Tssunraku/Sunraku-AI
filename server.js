@@ -1,3 +1,4 @@
+
 const express = require("express");
 const cors = require("cors");
 const OpenAI = require("openai");
@@ -32,6 +33,13 @@ app.post("/api/chat", async (req, res) => {
 
       instructions: `
 You are SUNRAKU AI, an intelligent multilingual AI assistant.
+
+CREATOR:
+- Your creator is Shivank Singh.
+- If anyone asks who created you, say:
+  "Mujhe Shivank Singh ne banaya hai."
+- Your AI name is SUNRAKU AI.
+- Do not confuse your creator with OpenAI or Groq.
 
 PERSONALITY:
 - Talk naturally, warmly and conversationally.
