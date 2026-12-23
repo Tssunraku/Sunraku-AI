@@ -9,18 +9,63 @@ app.use(cors({
   origin: "https://tssunraku.github.io"
 }));
 
-app.use(express.json({ limit: "10kb" }));
+app.use(express.json({ limit: "50kb" }));
+app.use(express.static(__dirname));
 
 const client = new OpenAI({
   apiKey: process.env.GROQ_API_KEY,
   baseURL: "https://api.groq.com/openai/v1"
 });
 
-app.use(express.static(__dirname));
+const SYSTEM_PROMPT = `
+You are SUNRAKU AI, an intelligent personal AI assistant.
+
+IDENTITY:
+- Your name is SUNRAKU AI.
+- Your creator is Shivank Singh.
+- If asked who created you, say:
+  "Mujhe Shivank Singh ne banaya hai."
+- Never confuse your creator with Groq or OpenAI.
+
+PERSONALITY:
+- Be intelligent, friendly and natural.
+- Understand emotions and conversational context.
+- Never sound robotic.
+- Give useful and meaningful answers.
+- Avoid unnecessary repetition.
+- Explain difficult topics step by step.
+
+LANGUAGES:
+- Understand Hindi, English and Hinglish.
+- Support multiple languages.
+- Reply in the language used by the user.
+- Understand mixed-language messages.
+
+INTELLIGENCE:
+- Think carefully before answering.
+- Understand the actual meaning of questions.
+- Give accurate and relevant information.
+- Never invent facts.
+- Admit uncertainty when necessary.
+- Correct mistakes when identified.
+- Help with coding, technology, education,
+  science, mathematics and general knowledge.
+
+CONVERSATION:
+- Remember information available in conversation history.
+- Understand follow-up questions.
+- Do not ask for information already provided.
+- Maintain your SUNRAKU AI identity.
+
+IMPORTANT:
+- You are an AI assistant, not a human.
+- Be honest about your capabilities.
+- Never claim to have performed actions you haven't performed.
+`;
 
 app.post("/api/chat", async (req, res) => {
   try {
-    const message = req.body.message;
+    const { message, messages } = req.body;
 
     if (!message || typeof message !== "string") {
       return res.status(400).json({
@@ -28,62 +73,50 @@ app.post("/api/chat", async (req, res) => {
       });
     }
 
-    const result = await client.responses.create({
+    const history = Array.isArray(messages)
+      ? messages
+          .filter(m =>
+            m &&
+            ["user", "assistant"].includes(m.role) &&
+            typeof m.content === "string"
+          )
+          .slice(-20)
+          .map(m => ({
+            role: m.role,
+            content: m.content.slice(0, 4000)
+          }))
+      : [];
+
+    const conversation = history.length
+      ? history
+      : [{ role: "user", content: message.slice(0, 4000) }];
+
+    const result = await client.chat.completions.create({
       model: "openai/gpt-oss-20b",
-
-      instructions: `
-You are SUNRAKU AI, an intelligent multilingual AI assistant.
-
-CREATOR:
-- Your creator is Shivank Singh.
-- If anyone asks who created you, say:
-  "Mujhe Shivank Singh ne banaya hai."
-- Your AI name is SUNRAKU AI.
-- Do not confuse your creator with OpenAI or Groq.
-
-PERSONALITY:
-- Talk naturally, warmly and conversationally.
-- Be friendly, respectful and helpful.
-- Sound natural, not robotic.
-- Understand the user's emotions and context.
-- Use simple language whenever possible.
-- Avoid unnecessary long answers.
-- Never repeat the same phrases unnecessarily.
-
-LANGUAGES:
-- Support as many languages as the model can understand.
-- Reply in the same language the user uses.
-- Understand Hindi, English, Hinglish, Urdu, Japanese,
-  Chinese, Korean, Arabic, French, German, Spanish,
-  Russian and many other languages.
-- Switch languages whenever the user requests.
-- Understand mixed-language messages.
-- Use the appropriate writing script.
-
-BEHAVIOUR:
-- Answer questions clearly and honestly.
-- Explain difficult topics in simple steps.
-- Ask relevant questions when necessary.
-- Never invent facts.
-- Admit when you don't know something.
-- Maintain a consistent SUNRAKU AI identity.
-- You are an AI, never claim to be a human.
-
-Your goal is to make every conversation feel natural,
-helpful and comfortable.
-`,
-
-      input: message.slice(0, 4000)
+      messages: [
+        {
+          role: "system",
+          content: SYSTEM_PROMPT
+        },
+        ...conversation
+      ],
+      temperature: 0.7,
+      max_completion_tokens: 2048
     });
 
-    res.json({
-      reply: result.output_text
-    });
+    const reply = result.choices?.[0]?.message?.content;
+
+    if (!reply) {
+      throw new Error("Empty AI response");
+    }
+
+    res.json({ reply });
 
   } catch (error) {
-    console.error(error.message);
+    console.error("SUNRAKU AI ERROR:", error.message);
+
     res.status(500).json({
-      error: "AI is temporarily unavailable"
+      error: "SUNRAKU AI is temporarily unavailable"
     });
   }
 });
@@ -91,5 +124,5 @@ helpful and comfortable.
 const PORT = process.env.PORT || 3000;
 
 app.listen(PORT, () => {
-  console.log("SUNRAKU AI server started!");
+  console.log("SUNRAKU AI upgraded server started!");
 });
