@@ -4,6 +4,7 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="theme-color" content="#090817">
+<link rel="manifest" href="/manifest.json">
 <title>SUNRAKU AI</title>
 
 <style>
@@ -81,7 +82,6 @@ select{margin:7px 0}
  <button onclick="showTab('voice')">Voice AI</button>
 </div>
 
-<!-- CHAT -->
 <section id="chat" class="panel">
  <h3>💬 SUNRAKU AI Chat</h3>
 
@@ -105,7 +105,6 @@ select{margin:7px 0}
  <div id="chatStatus" class="status"></div>
 </section>
 
-<!-- TRANSLATOR -->
 <section id="translator" class="panel hidden">
  <h3>🌐 SUNRAKU Translator</h3>
 
@@ -136,7 +135,6 @@ select{margin:7px 0}
  <button onclick="copyTranslation()">Copy Translation</button>
 </section>
 
-<!-- VOICE -->
 <section id="voice" class="panel hidden">
  <h3>🎙️ SUNRAKU Voice Assistant</h3>
 
@@ -517,6 +515,17 @@ function updateConversationButton(){
 
 // STARTUP
 loadHistory();
+</script>
+
+<!-- PWA SERVICE WORKER -->
+<script>
+if ("serviceWorker" in navigator) {
+ window.addEventListener("load", () => {
+  navigator.serviceWorker.register("/service-worker.js")
+   .then(() => console.log("SUNRAKU AI App Ready"))
+   .catch(error => console.error("App Error:", error));
+ });
+}
 </script>
 
 </body>
