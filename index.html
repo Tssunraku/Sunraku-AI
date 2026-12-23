@@ -389,6 +389,7 @@ document.getElementById("voiceRate").onchange=saveSettings;
 speechSynthesis.onvoiceschanged=loadVoices;
 loadVoices();
 
+// UPDATED VOICE FUNCTION
 function speakText(text,onEnd){
  if(!("speechSynthesis" in window)){
   if(onEnd)onEnd();
@@ -397,7 +398,10 @@ function speakText(text,onEnd){
 
  speechSynthesis.cancel();
 
- const utterance=new SpeechSynthesisUtterance(text);
+ // SUNRAKU को आवाज में Sunraku बोला जाएगा
+ const speechText = text.replace(/SUNRAKU/gi, "Sunraku");
+ const utterance=new SpeechSynthesisUtterance(speechText);
+
  const selected=availableVoices[Number(voiceSelect.value)];
 
  if(selected)utterance.voice=selected;
