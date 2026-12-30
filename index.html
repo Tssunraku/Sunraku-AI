@@ -408,20 +408,74 @@ function cleanSpeechText(text){
  .trim();
 }
 
+/* UPDATED VOICE FUNCTION */
 function speakText(text,onEnd){
- if(!("speechSynthesis" in window)){if(onEnd)onEnd();return;}
- if(document.getElementById("voiceEnabled").value==="off"){if(onEnd)onEnd();return;}
+ if(!("speechSynthesis" in window)){
+  if(onEnd)onEnd();
+  return;
+ }
+
+ if(document.getElementById("voiceEnabled").value==="off"){
+  if(onEnd)onEnd();
+  return;
+ }
+
  const clean=cleanSpeechText(text);
- if(!clean){if(onEnd)onEnd();return;}
+ if(!clean){
+  if(onEnd)onEnd();
+  return;
+ }
+
  speechSynthesis.cancel();
- const u=new SpeechSynthesisUtterance(clean);
+
+ const language=document.getElementById("voiceLanguage").value;
  const selected=availableVoices[Number(voiceSelect.value)];
- if(selected){u.voice=selected;u.lang=selected.lang;}
- else u.lang=document.getElementById("voiceLanguage").value;
- u.rate=Number(document.getElementById("voiceRate").value);
- u.onend=()=>{if(onEnd)onEnd();};
- u.onerror=()=>{if(onEnd)onEnd();};
- speechSynthesis.speak(u);
+ const chunks=clean.match(/[^.!?।]+[.!?।]*/g)||[clean];
+ let index=0;
+ let finished=false;
+
+ function finish(){
+  if(finished)return;
+  finished=true;
+  if(onEnd)onEnd();
+ }
+
+ function speakNext(){
+  if(index>=chunks.length){
+   finish();
+   return;
+  }
+
+  const part=chunks[index++].trim();
+  if(!part){
+   speakNext();
+   return;
+  }
+
+  const u=new SpeechSynthesisUtterance(part);
+
+  if(selected){
+   u.voice=selected;
+   u.lang=selected.lang;
+  }else{
+   u.lang=language;
+  }
+
+  u.rate=Number(document.getElementById("voiceRate").value);
+  u.onend=speakNext;
+  u.onerror=()=>{
+   if(index<chunks.length){
+    setTimeout(speakNext,300);
+   }else{
+    finish();
+   }
+  };
+
+  speechSynthesis.speak(u);
+ }
+
+ speechSynthesis.resume();
+ speakNext();
 }
 
 function stopSpeaking(){
